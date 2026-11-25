@@ -462,6 +462,14 @@ namespace NNostr.Client
             }
             finally
             {
+                try
+                {
+                    await client.CloseSubscription(subId);
+                }
+                catch
+                {
+                    // the socket may already be gone; the relay drops its subscriptions with it
+                }
                 client.OkReceived -= OnClientOnOkReceived;
                 client.EventsReceived -= OnClientOnEventsReceived;
                 if(client is NostrClient nostrClient2)
@@ -535,6 +543,14 @@ namespace NNostr.Client
             }
             finally
             {
+                try
+                {
+                    await client.CloseSubscription(subId);
+                }
+                catch
+                {
+                    // the socket may already be gone; the relay drops its subscriptions with it
+                }
                 client.EventsReceived -= ClientOnEventsReceived;
                 client.EoseReceived -= clientOnEoseReceived;
                 if(client is NostrClient nostrClient2)
@@ -554,14 +570,13 @@ namespace NNostr.Client
             CancellationToken cancellationToken)
         {
 #if NETSTANDARD
-
-            await Task.WhenAny(tcs.Task, new Task(async o =>
+            var cancelled = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            using (cancellationToken.Register(() => cancelled.TrySetResult(true)))
             {
-                while (!cancellationToken.IsCancellationRequested)
-                {
-                    await Task.Delay(100, cancellationToken);
-                }
-            }, cancellationToken));
+                if (await Task.WhenAny(tcs.Task, cancelled.Task) != tcs.Task)
+                    throw new OperationCanceledException(cancellationToken);
+            }
+            await tcs.Task;
 #else
                 await tcs.Task.WaitAsync(cancellationToken);
 #endif
@@ -611,10 +626,20 @@ namespace NNostr.Client
             try
             {
                 await client.PublishEvent(nostrEvent, cancellationToken);
+                await WaitForTaskCompletionSourceWithCancellationToken(tcs, cancellationToken);
+                cancellationToken.ThrowIfCancellationRequested();
                 return await tcs.Task;
             }
             finally
             {
+                try
+                {
+                    await client.CloseSubscription(subId);
+                }
+                catch
+                {
+                    // the socket may already be gone; the relay drops its subscriptions with it
+                }
                 client.EventsReceived -= OnClientOnEventsReceived;
                 if(client is NostrClient nostrClient2)
                 {
