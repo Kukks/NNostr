@@ -209,11 +209,10 @@ public static class NIP19
             var tlvData = new List<(byte, byte[])>
             {
                 (NostrAddressNoteParser.IdentifierKey, Convert.FromHexString(Identifier)),
-                (NostrAddressNoteParser.AuthorKey, Convert.FromHexString(Author)),
-                (NostrAddressNoteParser.KindKey, Enumerable.Reverse(BitConverter.GetBytes(Kind)).ToArray()),
-                
             };
             tlvData.AddRange(Relays.Select(relay => (NostrAddressNoteParser.RelayKey, Encoding.ASCII.GetBytes(relay))));
+            tlvData.Add((NostrAddressNoteParser.AuthorKey, Convert.FromHexString(Author)));
+            tlvData.Add((NostrAddressNoteParser.KindKey, Enumerable.Reverse(BitConverter.GetBytes(Kind)).ToArray()));
             var tlv = BuildTLV(tlvData);
             return Bech32Engine.Encode(NostrAddressNoteParser.HRP, tlv);
         }

@@ -60,6 +60,22 @@ Assert.Equal(nprofile,
             Assert.True(note.Relays.Contains("wss://djbas.sadkb.com"));
 
         }
+
+        [Fact]
+        public void NaddrTlvsAreInAscendingOrderOfType()
+        {
+            var naddr = new NIP19.NostrAddressNote()
+            {
+                Identifier = "",
+                Author = "3bf0c63fcb93463407af97a5e5ee64fa883d107ef9e558472c4eb9aaaefa459d",
+                Kind = 10002,
+                Relays = new[] {"wss://nos.lol"}
+            };
+
+            Assert.Equal(
+                "naddr1qqqqzrthwden5te0dehhxtnvdakqygpm7rrrljungc6q0tuh5hj7ue863q73qlheu4vywtzwhx42a7j9n5psgqqqyufqnldyqw",
+                naddr.ToNIP19());
+        }
         
     }
 }
